@@ -1040,3 +1040,26 @@ and `service-google-profile.html` are still "Discovered - currently not
 indexed", never crawled. **`service-web-design.html` now reads "URL is unknown
 to Google"**, worse than the 11-15 "Discovered". Kaleb: URL Inspection ->
 Request Indexing on those four.
+
+### Update 2026-12-03: the 5xx URL is `/service-`, a truncated Facebook link
+
+Kaleb opened the GSC report. One affected URL, last crawled Nov 19, 2026
+6:23 PM (Googlebot smartphone). The referring page is a KPW Facebook photo post
+("Is your Kansas business ready for a digital harvest? Fast-loading,
+mobile-first w..."). Cloudflare logs show Googlebot fetching the literal path
+**`/service-`** at 2026-11-20 00:23 UTC and getting a 503 from GitHub Pages
+during the scanner burst. **The link in that Facebook post was cut off after
+`service-`.** Outside the burst it was a bare GitHub 404, so anyone clicking
+that post landed on a dead page.
+
+**Fix:** `service-/index.html` sends visitors (instant meta refresh + JS) and
+Google (canonical) to `service-web-design.html`, which matches the post's
+topic. GitHub Pages serves `/service-` by redirecting to `/service-/`, then
+this page. It is `noindex, follow`, so it passes discovery to the web design
+page, one of the four never-crawled pages.
+
+**Kaleb:**
+1. Edit the Facebook post to use the full link
+   `https://kansasprairiewebworks.com/service-web-design.html`.
+2. In GSC, open the Server error (5xx) report -> Validate fix.
+3. Request Indexing on `service-web-design.html`.
