@@ -1005,3 +1005,38 @@ latest-brief, `blog.html` Tech Brief panel and `llms.txt` point at it.
 Details and open items in kpw-tech-brief/docs/TASKS.md (2026-11-24).
 Kaleb: Search Console → Request Indexing for the new URL. ISO 20022 draft
 still waiting on Kaleb's read.
+
+## 2026-12-03 — GSC "Server error (5xx)" (email of 11-26): scanner noise, no site fix needed
+
+GSC emailed on 11-26 that "Server error (5xx)" is a new reason pages are not
+indexed. The email does not list the URLs, and that report is not in the API,
+so the cause was traced from Cloudflare and URL Inspection instead.
+
+- **Cloudflare GraphQL (zone analytics):** a burst of **~2,740 HTTP 503s from
+  11-16 to 11-23** (321-590 a day; normal is 0-5), gone from 11-24. All of
+  them had `originResponseStatus 503`, so **GitHub Pages sent them, not
+  Cloudflare rules or our code**. They were vulnerability scanners from a few
+  NL/BE/DE IPs (195.178.110.22, 93.123.109.107, 45.148.10.125, several Google
+  Cloud ranges) probing paths the site does not have: `/storage/logs/laravel.log`,
+  `/wp-admin/install.php`, `/.env*`, `/credentials.json`, `/.git/refs/...`,
+  `/insights/null`, `/wp-sitemap.xml`. The only "Googlebot" 5xx was 20 hits
+  on `/.env.prod`, almost certainly a scanner spoofing the user agent.
+- **No real page got a 5xx:** none on any `.html`, sitemap or robots path.
+  The homepage shows the usual 1-5 Cloudflare 522s a day, background noise.
+- **Live check:** all 33 sitemap URLs return 200 as both Googlebot and a
+  browser. The junk paths now return a normal 404.
+- **URL Inspection API (all 33 sitemap URLs):** every fetched page is
+  `SUCCESSFUL`. No page shows a server-error fetch state. Most were recrawled
+  11-20 to 12-02, after the burst.
+
+**Conclusion:** the 5xx URLs in GSC are scanner junk Google picked up during the
+burst. Nothing on the site to fix, and no code change. **Kaleb (optional):**
+GSC -> Pages -> "Server error (5xx)" -> Validate fix. The junk URLs will
+re-test as 404 and drop out. The API is read-only, so only a signed-in owner
+can do this.
+
+**Separate, still open (from 11-15):** `services.html`, `service-web-app.html`
+and `service-google-profile.html` are still "Discovered - currently not
+indexed", never crawled. **`service-web-design.html` now reads "URL is unknown
+to Google"**, worse than the 11-15 "Discovered". Kaleb: URL Inspection ->
+Request Indexing on those four.
